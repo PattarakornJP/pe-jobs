@@ -5,6 +5,7 @@
   var DATA_URL = 'data/nonstock.json';
   var PENDING_KEY = 'pe-nonstock-pending-v1';
   var CACHE_KEY = 'pe-nonstock-cache-v1';
+  var PRICE_KEY = 'pe-nonstock-price-v1';
   var bridge = {};
   var master = null;          // { categories, items, seedMoves, fileNotes }
   var serverMoves = [];
@@ -15,6 +16,8 @@
   var imgCache = {};
   var imgLoading = {};
   var pending = [];
+  var localPrices = {};       // ราคาที่เครื่องนี้ใส่ไว้ ใช้เมื่อชีตยังไม่มีคอลัมน์ price
+  var pricePushTried = {};
   var mode = 'loading';       // loading | live | local
   var lastSaved = '';
   var lastLoad = 0;
@@ -39,6 +42,18 @@
   function fmtN(n) {
     var v = Math.round(n * 1000) / 1000;
     return v.toLocaleString('th-TH', { maximumFractionDigits: 3 });
+  }
+  function fmtBaht(n) {
+    var v = Math.round(Number(n) * 100) / 100;
+    if (!isFinite(v)) return '';
+    return v.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  }
+  function priceCell(it, remain) {
+    var p = M.priceOf(it && it.price);
+    if (p == null) return '<td class="num price"><span class="muted">–</span></td>';
+    var tot = remain > 0 ? M.lineValue(p, remain) : null;
+    return '<td class="num price"><b>' + esc(fmtBaht(p)) + '</b>' +
+      (tot != null ? '<small>รวม ' + esc(fmtBaht(tot)) + '</small>' : '') + '</td>';
   }
   function todayIso() { return M.isoDate(new Date()); }
   function fmtTime(iso) {
@@ -115,6 +130,41 @@
     try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]') || []; } catch (e) { pending = []; }
     if (!Array.isArray(pending)) pending = [];
   }
+  function loadLocalPrices() {
+    try { localPrices = JSON.parse(localStorage.getItem(PRICE_KEY) || '{}') || {}; } catch (e) { localPrices = {}; }
+    if (!localPrices || typeof localPrices !== 'object' || Array.isArray(localPrices)) localPrices = {};
+  }
+  function saveLocalPrices() {
+    try { localStorage.setItem(PRICE_KEY, JSON.stringify(localPrices)); } catch (e) {}
+  }
+  function noteLocalPrice(id, price) {
+    if (!id) return;
+    var p = M.priceOf(price);
+    if (p == null) delete localPrices[id];
+    else localPrices[id] = p;
+    saveLocalPrices();
+  }
+  /** ใส่ราคาจากชีต ถ้าชีตยังไม่รู้จักคอลัมน์ ให้คงราคาที่เครื่องนี้ใส่ไว้ ไม่ให้การบันทึกช่องอื่นล้ม */
+  function adoptItems(rawItems, itemFields) {
+    var applied = M.applyServerItems(rawItems, localPrices, { itemFields: itemFields });
+    localPrices = applied.localPrices;
+    saveLocalPrices();
+    serverItems = applied.items;
+    if (!applied.column || !(bridge.getKey && bridge.getKey())) return;
+    var added = false;
+    (applied.unsynced || []).forEach(function (op) {
+      var id = op.row && op.row.id;
+      if (!id || pricePushTried[id]) return;
+      if (pending.some(function (p) { return p && p.kind === 'item' && p.op === 'upsert' && p.row && p.row.id === id; })) {
+        pricePushTried[id] = true;
+        return;
+      }
+      pricePushTried[id] = true;
+      pending.push(op);
+      added = true;
+    });
+    if (added) savePending();
+  }
   function savePending() {
     try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending)); }
     catch (e) {
@@ -144,6 +194,7 @@
     booted = true;
     renderShell();
     loadPending();
+    loadLocalPrices();
     try {
       var res = await fetch(DATA_URL, { cache: 'no-store' });
       master = await res.json();
@@ -168,7 +219,7 @@
       if (data && data.ok && data.table === 'nonstock' && Array.isArray(data.rows)) {
         mode = 'live';
         serverMoves = data.rows.map(M.normalizeMove);
-        serverItems = (data.items || []).map(M.normalizeItem);
+        adoptItems(data.items || [], data.itemFields);
         serverCats = (data.cats || []).map(M.normalizeCat);
         lastSaved = data.lastSaved || '';
         lastLoad = Date.now();
@@ -245,7 +296,7 @@
         pending = pending.slice(sent.length);
         savePending();
         if (Array.isArray(res.rows)) serverMoves = res.rows.map(M.normalizeMove);
-        if (Array.isArray(res.items)) serverItems = res.items.map(M.normalizeItem);
+        if (Array.isArray(res.items)) adoptItems(res.items, res.itemFields);
         if (Array.isArray(res.cats)) serverCats = res.cats.map(M.normalizeCat);
         lastSaved = res.lastSaved || lastSaved;
         saveCache();
@@ -295,14 +346,14 @@
       '<button id="stkXlsx" type="button">ส่งออก Excel</button></div></details></div></div>' +
       '<div class="stk-cats" id="stkCats"></div>' +
       '<div class="kpis stk-kpis" id="stkKpis"></div>' +
-      '<section class="card"><h2 id="stkTitle">รายการวัสดุ</h2><p class="desc">เลือกหมวดด้านบน · กด <b>เบิก</b> ที่รายการเพื่อตั้งเบิก · กดชื่อเพื่อดูประวัติ · คงเหลือ = รับเข้า − เบิกใช้ + คืนคลัง</p>' +
+      '<section class="card"><h2 id="stkTitle">รายการวัสดุ</h2><p class="desc">เลือกหมวดด้านบน · กด <b>เบิก</b> ที่รายการเพื่อตั้งเบิก · กดชื่อเพื่อดูประวัติ · คงเหลือ = รับเข้า − เบิกใช้ + คืนคลัง · ราคาเป็นบาทต่อหน่วย</p>' +
       '<div class="toolbar stk"><input type="search" id="stkQ" class="full" placeholder="ค้นหา ชื่อ รหัส เลข SO โครงการ ผู้เบิก">' +
       '<select id="stkCat"></select>' +
       '<select id="stkSt"><option value="">ทุกสถานะ</option><option value="used">เบิกแล้ว</option><option value="low">เหลือน้อย</option><option value="zero">หมด / เบิกเกิน</option><option value="unused">ยังไม่เคยเบิก</option></select>' +
       '<select id="stkSort"><option value="file">เรียงตามไฟล์</option><option value="remainAsc">คงเหลือน้อย → มาก</option><option value="recent">เบิกล่าสุดก่อน</option><option value="usedDesc">เบิกมาก → น้อย</option><option value="name">ชื่อ ก–ฮ</option></select>' +
       '<button id="stkClear" type="button">ล้างตัวกรอง</button></div>' +
       '<p class="count" id="stkCount"></p>' +
-      '<div class="tblwrap"><table class="stk-table"><thead><tr><th>#</th><th>รูป</th><th>รายการ</th><th>หน่วย</th><th class="num">รับเข้า</th><th class="num">เบิกแล้ว</th><th class="num">คงเหลือ</th><th>เบิกล่าสุด</th><th></th></tr></thead><tbody id="stkBody"></tbody></table></div>' +
+      '<div class="tblwrap"><table class="stk-table"><thead><tr><th>#</th><th>รูป</th><th>รายการ</th><th>หน่วย</th><th class="num">รับเข้า</th><th class="num">เบิกแล้ว</th><th class="num">คงเหลือ</th><th class="num price">ราคา (บาท)</th><th>เบิกล่าสุด</th><th></th></tr></thead><tbody id="stkBody"></tbody></table></div>' +
       '</section>' +
       '<section class="card"><h2>ประวัติการเบิก</h2><p class="desc">เรียงวันที่ล่าสุดก่อน · ตามหมวดและคำค้นด้านบน · กด แก้ไข เพื่อแก้หรือลบ</p>' +
       '<div class="tblwrap"><table class="stk-table"><thead><tr><th>วันที่</th><th>ประเภท</th><th>รายการ</th><th class="num">จำนวน</th><th>เลขที่ SO</th><th>โครงการ</th><th>ผู้เบิก</th><th>ใบเบิก</th><th>หมายเหตุ</th><th></th></tr></thead><tbody id="stkHist"></tbody></table></div>' +
@@ -362,6 +413,7 @@
       '<div class="f full"><label>ชื่อรายการ / รายละเอียด</label><input type="text" id="stkEdName"></div>' +
       '<div class="f"><label>หน่วย</label><input type="text" id="stkEdUnit" list="stkUnits"></div>' +
       '<div class="f"><label>จำนวนรับเข้า (ตั้งต้น)</label><input type="number" id="stkEdQty" min="0" step="any" inputmode="decimal"></div>' +
+      '<div class="f"><label>ราคาต่อหน่วย (บาท)</label><input type="number" id="stkEdPrice" min="0" step="any" inputmode="decimal" placeholder="ไม่บังคับ" autocomplete="off"></div>' +
       '<div class="f"><label>วันที่รับเข้า</label><input type="date" id="stkEdRecv"></div>' +
       '<div class="f"><label>หมายเหตุ</label><input type="text" id="stkEdNote"></div>' +
       '<div class="f full"><label>รูปวัสดุ</label><div class="stk-imgedit"><div class="stk-imgprev" id="stkEdPrev"></div>' +
@@ -748,13 +800,13 @@
       return (order[a.item.cat] - order[b.item.cat]) || ((a.item.row || 1e9) - (b.item.row || 1e9));
     });
     $('#stkCount').innerHTML = 'แสดง <b>' + rows.length + '</b> จาก ' + rowsCache.length + ' รายการ';
-    if (!rows.length) { $('#stkBody').innerHTML = '<tr><td colspan="9" class="empty">ไม่พบรายการตามตัวกรอง</td></tr>'; return; }
+    if (!rows.length) { $('#stkBody').innerHTML = '<tr><td colspan="10" class="empty">ไม่พบรายการตามตัวกรอง</td></tr>'; return; }
     var lastCat = null;
     $('#stkBody').innerHTML = rows.map(function (r, i) {
       var it = r.item, head = '';
       if (!f.cat && s === 'file' && it.cat !== lastCat) {
         lastCat = it.cat;
-        head = '<tr class="plangroup"><td colspan="9">' + esc(catName(it.cat)) + '</td></tr>';
+        head = '<tr class="plangroup"><td colspan="10">' + esc(catName(it.cat)) + '</td></tr>';
       }
       return head + '<tr class="st-' + r.status + '">' +
         '<td class="muted">' + (it.no || (i + 1)) + '</td>' +
@@ -765,6 +817,7 @@
         '<td class="num">' + fmtN(r.total) + '</td>' +
         '<td class="num">' + (r.used ? fmtN(r.used) : '<span class="muted">–</span>') + '</td>' +
         remainCell(r) +
+        priceCell(it, r.remain) +
         '<td class="dt">' + (r.lastOut ? M.thaiDate(r.lastOut) : '<span class="muted">–</span>') + '</td>' +
         '<td class="act"><button type="button" class="primary" data-out="' + esc(it.id) + '">เบิก</button> <button type="button" class="ghost" data-editem="' + esc(it.id) + '" title="แก้ไขรายการ / รูป">แก้ไข</button></td></tr>';
     }).join('');
@@ -815,13 +868,17 @@
     var r = rowsCache.find(function (x) { return x.item.id === id; });
     if (!r) return;
     var it = r.item;
+    var unitPrice = M.priceOf(it.price);
+    var stockValue = unitPrice == null || !(r.remain >= 0) ? null : M.lineValue(unitPrice, r.remain);
     $('#stkItemMask').dataset.item = id;
     $('#stkItemBody').innerHTML =
       '<div class="stk-ihead"><div class="stk-iimg">' + (it.img ? imgTag(it.img, '') : '<div class="stk-noimg">ยังไม่มีรูป</div>') +
       '<button type="button" class="stk-chgimg" data-editimg="' + esc(it.id) + '">' + (it.img ? 'เปลี่ยนรูป' : '+ ใส่รูป') + '</button>' +
       (it.imgSrc === 'web' || it.imgSrc === 'similar' ? '<small class="warnline">รูปตัวอย่างจากเว็บ โปรดตรวจว่าตรงรุ่น</small>' : '') + '</div>' +
       '<div><h3>' + esc(it.name) + '</h3><p class="desc">' + esc(catName(it.cat)) + (it.code ? ' · รหัส ' + esc(it.code) : '') + ' · หน่วย ' + esc(it.unit) + (it.recv ? ' · รับเข้า ' + M.thaiDate(it.recv) : '') + (it.note ? ' · ' + esc(it.note) : '') + '</p>' +
-      '<div class="stk-nums"><span>รับเข้า<b>' + fmtN(r.total) + '</b></span><span>เบิกแล้ว<b>' + fmtN(r.used) + '</b></span><span class="rem ' + r.status + '">คงเหลือ<b>' + fmtN(r.remain) + '</b></span></div></div></div>' +
+      '<div class="stk-nums"><span>รับเข้า<b>' + fmtN(r.total) + '</b></span><span>เบิกแล้ว<b>' + fmtN(r.used) + '</b></span><span class="rem ' + r.status + '">คงเหลือ<b>' + fmtN(r.remain) + '</b></span>' +
+      '<span>ราคาต่อหน่วย (บาท)<b' + (unitPrice == null ? ' class="muted"' : '') + '>' + (unitPrice == null ? '–' : fmtBaht(unitPrice)) + '</b></span>' +
+      '<span>มูลค่าคงเหลือ (บาท)<b' + (stockValue == null ? ' class="muted"' : '') + '>' + (stockValue == null ? '–' : fmtBaht(stockValue)) + '</b></span></div></div></div>' +
       '<h4>ประวัติการเบิก</h4>' +
       (r.moves.length ? '<div class="rlist">' + r.moves.map(function (m) {
         var t = M.TYPES[m.type] || M.TYPES.out;
@@ -998,6 +1055,7 @@
     $('#stkEdName').value = it ? (it.name || '') : '';
     $('#stkEdUnit').value = it ? (it.unit || '') : '';
     $('#stkEdQty').value = it ? (it.qtyIn == null ? '' : it.qtyIn) : '';
+    $('#stkEdPrice').value = it && M.priceOf(it.price) != null ? it.price : '';
     $('#stkEdRecv').value = it ? (it.recv || '') : todayIso();
     $('#stkEdNote').value = it ? (it.note || '') : '';
     $('#stkEdFile').value = '';
@@ -1027,6 +1085,12 @@
   function saveEditor() {
     var name = $('#stkEdName').value.trim();
     if (!name) { $('#stkEdName').focus(); $('#stkEdMsg').textContent = 'ใส่ชื่อรายการ'; return; }
+    var priceRaw = $('#stkEdPrice').value;
+    var price = null;
+    if (String(priceRaw).trim() !== '') {
+      price = M.priceOf(priceRaw);
+      if (price == null) { $('#stkEdPrice').focus(); $('#stkEdMsg').textContent = 'ใส่ราคาเป็นตัวเลข (บาท) หรือเว้นว่างไว้'; return; }
+    }
     var ops = [];
     var cat = $('#stkEdCat').value;
     if (cat === '__new' || !cat) {
@@ -1036,6 +1100,7 @@
       ops.push({ kind: 'cat', op: 'upsert', row: { id: cat, name: cname, order: nextCatOrder() } });
     }
     var it = edId ? curItem(edId) : null;
+    var id = it ? it.id : M.newId('u');
     var img = it ? (it.img || '') : '';
     var imgSrc = it ? (it.imgSrc || (img ? 'file' : '')) : '';
     var oldSheet = /^sheet:/.test(img) ? img.slice(6) : '';
@@ -1047,15 +1112,17 @@
       img = 'sheet:' + imgId;
     } else if (edImg && edImg.removed) { img = ''; imgSrc = ''; }
     if (oldSheet && img !== 'sheet:' + oldSheet) ops.push({ kind: 'img', op: 'delete', id: oldSheet });
+    noteLocalPrice(id, price);
     ops.push({ kind: 'item', op: 'upsert', row: {
-      id: it ? it.id : M.newId('u'), cat: cat, code: $('#stkEdCode').value.trim(), name: name, unit: $('#stkEdUnit').value.trim(),
-      qtyIn: M.num($('#stkEdQty').value), recv: $('#stkEdRecv').value, note: $('#stkEdNote').value.trim(), img: img, imgSrc: imgSrc, deleted: 0
+      id: id, cat: cat, code: $('#stkEdCode').value.trim(), name: name, unit: $('#stkEdUnit').value.trim(),
+      qtyIn: M.num($('#stkEdQty').value), recv: $('#stkEdRecv').value, note: $('#stkEdNote').value.trim(), img: img, imgSrc: imgSrc, deleted: 0,
+      price: price == null ? '' : price
     } });
     closeEditor();
     queueOps(ops);
   }
   function itemRow(it, patch) {
-    return Object.assign({ id: it.id, cat: it.cat, code: it.code, name: it.name, unit: it.unit, qtyIn: it.qtyIn, recv: it.recv, note: it.note, img: it.img, imgSrc: it.imgSrc || '', deleted: 0 }, patch || {});
+    return Object.assign({ id: it.id, cat: it.cat, code: it.code, name: it.name, unit: it.unit, qtyIn: it.qtyIn, recv: it.recv, note: it.note, img: it.img, imgSrc: it.imgSrc || '', deleted: 0, price: M.priceOf(it.price) == null ? '' : M.priceOf(it.price) }, patch || {});
   }
   function deleteItem(id, after) {
     var it = curItem(id);
@@ -1144,10 +1211,14 @@
       if (bridge.loadSheetJS) await bridge.loadSheetJS();
       var X = root.XLSX;
       var wb = X.utils.book_new();
-      var head = ['หมวด', 'ลำดับ', 'รหัส/Part No.', 'ชื่อรายการ / รายละเอียด', 'หน่วย', 'วันที่รับเข้า', 'รับเข้า', 'เบิกใช้', 'คืนคลัง', 'คงเหลือ', 'สถานะ', 'เบิกล่าสุด'];
-      function line(r) { return [catName(r.item.cat), r.item.no || '', r.item.code, r.item.name, r.item.unit, M.thaiDate(r.item.recv), r.total, r.out, r.ret, r.remain, ST_LABEL[r.status] || 'ปกติ', M.thaiDate(r.lastOut)]; }
+      var head = ['หมวด', 'ลำดับ', 'รหัส/Part No.', 'ชื่อรายการ / รายละเอียด', 'หน่วย', 'วันที่รับเข้า', 'รับเข้า', 'เบิกใช้', 'คืนคลัง', 'คงเหลือ', 'ราคาต่อหน่วย (บาท)', 'มูลค่าคงเหลือ (บาท)', 'สถานะ', 'เบิกล่าสุด'];
+      function line(r) {
+        var p = M.priceOf(r.item.price);
+        var tot = p == null || !(r.remain >= 0) ? '' : M.lineValue(p, r.remain);
+        return [catName(r.item.cat), r.item.no || '', r.item.code, r.item.name, r.item.unit, M.thaiDate(r.item.recv), r.total, r.out, r.ret, r.remain, p == null ? '' : p, tot, ST_LABEL[r.status] || 'ปกติ', M.thaiDate(r.lastOut)];
+      }
       var all = X.utils.aoa_to_sheet([head].concat(rowsCache.map(line)));
-      all['!cols'] = [24, 6, 18, 60, 8, 12, 9, 9, 9, 9, 10, 12].map(function (w) { return { wch: w }; });
+      all['!cols'] = [24, 6, 18, 60, 8, 12, 9, 9, 9, 9, 16, 18, 10, 12].map(function (w) { return { wch: w }; });
       X.utils.book_append_sheet(wb, all, 'สรุปคงเหลือ');
       mm.categories.forEach(function (c) {
         var ws = X.utils.aoa_to_sheet([head].concat(rowsCache.filter(function (r) { return r.item.cat === c.id; }).map(line)));

@@ -7,6 +7,7 @@
  * แท็บในชีต
  *   nonstock        รายการเคลื่อนไหว (เบิกใช้ / คืนคลัง / รับเข้าเพิ่ม)
  *   nonstock_items  รายการวัสดุที่แอดมินเพิ่มหรือแก้ (ทับข้อมูลตั้งต้นใน data/nonstock.json ตาม id) ลบแบบซ่อน deleted=1
+ *                   คอลัมน์ price = ราคาต่อหน่วย (บาท) ว่างได้ รายการเบิกในแท็บ nonstock ไม่เกี่ยวกับราคา
  *   nonstock_cats   หมวดที่เพิ่ม เปลี่ยนชื่อ หรือซ่อน (ทับหมวดตั้งต้นตาม id)
  *   nonstock_imgs   รูปที่อัปโหลดจากเว็บ (JPEG ย่อแล้ว เก็บเป็น data URL แบ่งหลายช่อง ไม่ต้องใช้ Google Drive)
  *
@@ -21,7 +22,7 @@ var NONSTOCK_HEADERS = ['id', 'itemId', 'cat', 'code', 'name', 'unit', 'type', '
 var NONSTOCK_TYPES = ['out', 'ret', 'in', 'item'];
 var NONSTOCK_SEED_URL = 'https://raw.githubusercontent.com/PattarakornJP/pe-jobs/main/data/nonstock.json';
 var NONSTOCK_ITEMS_SHEET = 'nonstock_items';
-var NONSTOCK_ITEM_HEADERS = ['id', 'cat', 'code', 'name', 'unit', 'qtyIn', 'recv', 'note', 'img', 'imgSrc', 'deleted', 'updatedAt'];
+var NONSTOCK_ITEM_HEADERS = ['id', 'cat', 'code', 'name', 'unit', 'qtyIn', 'recv', 'note', 'img', 'imgSrc', 'deleted', 'price', 'updatedAt'];
 var NONSTOCK_CATS_SHEET = 'nonstock_cats';
 var NONSTOCK_CAT_HEADERS = ['id', 'name', 'order', 'deleted', 'updatedAt'];
 var NONSTOCK_IMGS_SHEET = 'nonstock_imgs';
@@ -60,6 +61,7 @@ function doGetNonstock_(e) {
       lastSaved: snap.lastSaved,
       seeded: !!seeded,
       fields: NONSTOCK_HEADERS,
+      itemFields: NONSTOCK_ITEM_HEADERS,
       rows: snap.rows,
       items: readNonstockItems_(),
       cats: readNonstockCats_()
@@ -150,6 +152,7 @@ function postNonstock_(body) {
     });
     return json_({
       ok: true, table: 'nonstock', saved: true, applied: applied, skippedImgs: skipped, count: saved.length, lastSaved: now,
+      itemFields: NONSTOCK_ITEM_HEADERS,
       rows: saved, items: readNonstockItems_(), cats: readNonstockCats_()
     });
   } catch (err) {
@@ -331,6 +334,17 @@ function nonstockNum_(v) {
   return Math.round(Math.abs(q) * 1000) / 1000;
 }
 
+/** ราคาต่อหน่วย ว่างได้ คืนสตริงว่างเมื่อไม่ได้ใส่หรือไม่ใช่จำนวนที่ไม่ติดลบ */
+function nonstockPrice_(v) {
+  if (typeof v === 'number') {
+    if (!isFinite(v) || v < 0) return '';
+    return String(Math.round(v * 100) / 100);
+  }
+  var s = String(v == null ? '' : v).trim().replace(/,/g, '');
+  if (!s || !/^\d+(\.\d+)?$/.test(s)) return '';
+  return String(Math.round(parseFloat(s) * 100) / 100);
+}
+
 function nonstockFlag_(v) {
   if (v === true || v === 1) return 1;
   var s = String(v == null ? '' : v).trim().toLowerCase();
@@ -352,7 +366,8 @@ function normalizeNonstockItem_(r) {
     note: stringify_(r.note),
     img: img,
     imgSrc: img ? (['file', 'web', 'similar', 'admin'].indexOf(stringify_(r.imgSrc)) >= 0 ? stringify_(r.imgSrc) : 'admin') : '',
-    deleted: nonstockFlag_(r.deleted)
+    deleted: nonstockFlag_(r.deleted),
+    price: nonstockPrice_(r.price)
   };
 }
 

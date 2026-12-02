@@ -70,9 +70,81 @@ assert.strictEqual(bb['u-1'].remain, 6);
 assert.strictEqual(bb['hw-006'].item.name, 'Thermowell แก้ชื่อ');
 assert.strictEqual(bb['hw-006'].remain, 3);
 assert.strictEqual(bb['u-1'].item.img, 'sheet:i1');
+assert.strictEqual(bb['u-1'].item.price, null);
+assert.strictEqual(bb['hw-006'].item.price, null);
 // ลบหมวด: รายการที่ค้างย้ายไปหมวดแรก
 st = M.applyAll(st, [{ kind: 'cat', op: 'upsert', row: { id: 'c-pipe', name: 'ท่อเหล็ก', deleted: 1 } }]);
 mm = M.mergeMaster(data, st.items, st.cats);
 assert.strictEqual(mm.categories.length, 5);
 assert.strictEqual(mm.items.find(i => i.id === 'u-1').cat, 'hw');
 console.log('stock-model admin ok');
+
+// ---- ราคาต่อหน่วย: ไม่บังคับ ไม่ไปยุ่งยอดเบิกจากไฟล์หรือที่กรอกบนเว็บ ----
+assert.strictEqual(M.priceOf(''), null);
+assert.strictEqual(M.priceOf(null), null);
+assert.strictEqual(M.priceOf('abc'), null);
+assert.strictEqual(M.priceOf(-5), null);
+assert.strictEqual(M.priceOf('1,250.50'), 1250.5);
+assert.strictEqual(M.priceOf(0), 0);
+assert.strictEqual(M.lineValue(1250.5, 2), 2501);
+assert.strictEqual(M.lineValue(null, 4), null);
+assert.strictEqual(M.lineValue(10, -1), null);
+assert.strictEqual(M.normalizeItem({ id: 'hw-006', name: 'x' }).price, null);
+assert.strictEqual(M.normalizeItem({ id: 'u-9', name: 'วาล์ว', price: '80' }).price, 80);
+
+const webOut = M.normalizeMove({ id: 'web-keep', itemId: 'hw-006', type: 'out', date: '2026-11-24', qty: 1, src: 'web' });
+let pricedMoves = M.applyOps(data.seedMoves.map(M.normalizeMove), [{ op: 'upsert', row: webOut }]);
+const remainBefore = M.balances(data.items, pricedMoves).find(r => r.item.id === 'hw-006');
+let priced = M.applyAll({ moves: pricedMoves, items: [], cats: [] }, [
+  { kind: 'item', op: 'upsert', row: Object.assign({}, data.items.find(i => i.id === 'hw-006'), { price: '1,250' }) }
+]);
+let pricedMaster = M.mergeMaster(data, priced.items, priced.cats);
+const remainAfter = M.balances(pricedMaster.items, priced.moves).find(r => r.item.id === 'hw-006');
+assert.strictEqual(remainAfter.item.price, 1250);
+assert.strictEqual(remainAfter.item.qtyIn, remainBefore.item.qtyIn);
+assert.strictEqual(remainAfter.remain, remainBefore.remain);
+assert.ok(priced.moves.some(m => m.id === 'web-keep' && m.src === 'web' && m.type === 'out' && m.qty === 1));
+assert.strictEqual(pricedMaster.items.filter(i => i.price != null).length, 1);
+assert.strictEqual(M.lineValue(remainAfter.item.price, remainAfter.remain), M.lineValue(1250, remainBefore.remain));
+
+// สคริปต์เก่ายังไม่ส่งคีย์ price: แสดงราคาที่จำไว้ และไม่สั่งให้ส่งซ้ำ
+const legacy = M.applyServerItems(
+  [{ id: 'hw-006', name: 'Thermowell', qtyIn: 1, deleted: 0 }],
+  { 'hw-006': 99 },
+  {}
+);
+assert.strictEqual(legacy.column, false);
+assert.strictEqual(legacy.items[0].price, 99);
+assert.strictEqual(legacy.items[0].name, 'Thermowell');
+assert.strictEqual(legacy.items[0].qtyIn, 1);
+assert.deepStrictEqual(legacy.unsynced, []);
+assert.strictEqual(legacy.localPrices['hw-006'], 99);
+
+// สคริปต์ใหม่ส่ง price ว่าง: ราคาที่เคยใส่บนเครื่องให้ส่งขึ้นชีต ส่วนรายการที่ชีตมีราคาแล้วใช้ค่าบนชีต
+const live = M.applyServerItems(
+  [{ id: 'hw-006', name: 'Thermowell', qtyIn: 1, price: '' }, { id: 'hw-008', name: 'Cap', qtyIn: 8, price: 40 }],
+  { 'hw-006': 99, 'hw-008': 15 },
+  { itemFields: ['id', 'price'] }
+);
+assert.strictEqual(live.column, true);
+assert.strictEqual(live.items[0].price, 99);
+assert.strictEqual(live.unsynced.length, 1);
+assert.strictEqual(live.unsynced[0].kind, 'item');
+assert.strictEqual(live.unsynced[0].row.id, 'hw-006');
+assert.strictEqual(live.unsynced[0].row.price, 99);
+assert.strictEqual(live.unsynced[0].row.qtyIn, 1);
+assert.strictEqual(live.items[1].price, 40);
+assert.strictEqual(live.localPrices['hw-008'], undefined);
+assert.strictEqual(M.balances(data.items, pricedMoves).find(r => r.item.id === 'hw-006').remain, remainBefore.remain);
+
+const gs = fs.readFileSync(path.join(__dirname, 'apps-script/Nonstock.gs'), 'utf8');
+const moveHeaders = gs.match(/var NONSTOCK_HEADERS = \[([^\]]+)\]/);
+const itemHeaders = gs.match(/var NONSTOCK_ITEM_HEADERS = \[([^\]]+)\]/);
+assert.ok(moveHeaders && itemHeaders);
+assert.ok(moveHeaders[1].indexOf('price') < 0, 'issue rows stay without a price column');
+assert.ok(itemHeaders[1].indexOf("'price'") >= 0);
+assert.ok(gs.indexOf('price: nonstockPrice_(r.price)') >= 0);
+assert.ok(gs.indexOf('itemFields: NONSTOCK_ITEM_HEADERS') >= 0);
+assert.ok(gs.indexOf('writeNonstockRows_(rows)') >= 0);
+assert.ok(gs.indexOf("kind === 'item'") >= 0);
+console.log('stock-model price ok');

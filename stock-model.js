@@ -22,6 +22,36 @@
     return isFinite(n) ? n : 0;
   }
   function round(n) { return Math.round(n * 1000) / 1000; }
+  /** ราคาต่อหน่วย (บาท) ว่างหรือไม่ใช่ตัวเลข = ยังไม่ระบุ ติดลบไม่รับ */
+  function priceOf(v) {
+    if (typeof v === 'number') {
+      if (!isFinite(v) || v < 0) return null;
+      return Math.round((v + Number.EPSILON) * 100) / 100;
+    }
+    if (v == null) return null;
+    var s = String(v).trim().replace(/,/g, '');
+    if (!s) return null;
+    if (!/^\d+(\.\d+)?$/.test(s)) return null;
+    var n = parseFloat(s);
+    if (!isFinite(n)) return null;
+    return Math.round((n + Number.EPSILON) * 100) / 100;
+  }
+  /** มูลค่าคงเหลือ = ราคา × จำนวนที่เหลือ ถ้าราคาว่างหรือจำนวนติดลบ คืน null */
+  function lineValue(price, qty) {
+    var p = priceOf(price);
+    if (p == null) return null;
+    var q = num(qty);
+    if (!isFinite(q) || q < 0) return null;
+    return Math.round((p * q + Number.EPSILON) * 100) / 100;
+  }
+  function itemSheetRow(it) {
+    return {
+      id: it.id, cat: it.cat, code: it.code, name: it.name, unit: it.unit,
+      qtyIn: it.qtyIn, recv: it.recv, note: it.note, img: it.img, imgSrc: it.imgSrc || '',
+      deleted: it.deleted ? 1 : 0,
+      price: it.price == null || it.price === '' ? '' : it.price
+    };
+  }
   function isoDate(v) {
     var s = str(v);
     var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -71,7 +101,8 @@
     return {
       id: str(r.id), cat: str(r.cat), code: str(r.code), name: str(r.name), unit: str(r.unit),
       qtyIn: round(Math.abs(num(r.qtyIn))), recv: isoDate(r.recv), note: str(r.note), img: str(r.img), imgSrc: str(r.img) ? (str(r.imgSrc) || 'admin') : '',
-      deleted: (r.deleted === true || r.deleted === 1 || str(r.deleted) === '1' || str(r.deleted) === 'true') ? 1 : 0
+      deleted: (r.deleted === true || r.deleted === 1 || str(r.deleted) === '1' || str(r.deleted) === 'true') ? 1 : 0,
+      price: priceOf(r.price)
     };
   }
   function normalizeCat(r) {
@@ -120,7 +151,7 @@
     var items = (base.items || []).map(function (it) { return Object.assign({}, it); });
     (itemOv || []).forEach(function (o) {
       var i = items.findIndex(function (x) { return x.id === o.id; });
-      var row = { id: o.id, cat: o.cat, code: o.code, name: o.name, unit: o.unit, qtyIn: o.qtyIn, recv: o.recv, note: o.note, img: o.img, imgSrc: o.imgSrc, deleted: o.deleted, edited: true };
+      var row = { id: o.id, cat: o.cat, code: o.code, name: o.name, unit: o.unit, qtyIn: o.qtyIn, recv: o.recv, note: o.note, img: o.img, imgSrc: o.imgSrc, deleted: o.deleted, price: priceOf(o.price), edited: true };
       if (i >= 0) items[i] = Object.assign({}, items[i], row);
       else { row.added = true; items.push(row); }
     });
@@ -214,10 +245,45 @@
     return (prefix || 'w') + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   }
 
+  /**
+   * รับรายการจากชีต
+   * สคริปต์เก่ายังไม่ส่งคีย์ price: ใช้ราคาที่จำไว้บนเครื่องเพื่อแสดงผล และไม่สร้างคำสั่งส่งซ้ำ
+   * สคริปต์ใหม่ส่ง price เสมอ (ว่างได้): ค่าบนชีตชนะ ถ้าว่างแต่เครื่องนี้เคยใส่ไว้ ให้ส่งขึ้นชีตครั้งหนึ่ง
+   * localPrices ไม่ถูกแก้ของเดิม
+   */
+  function applyServerItems(rawItems, localPrices, meta) {
+    var fields = (meta && (meta.itemFields || meta.fields)) || [];
+    var list = rawItems || [];
+    var column = fields.indexOf('price') >= 0 || list.some(function (r) {
+      return !!r && Object.prototype.hasOwnProperty.call(r, 'price');
+    });
+    var nextLocal = {};
+    Object.keys(localPrices || {}).forEach(function (k) {
+      var p = priceOf(localPrices[k]);
+      if (p != null) nextLocal[k] = p;
+    });
+    var unsynced = [];
+    var items = list.map(function (raw) {
+      var it = normalizeItem(raw || {});
+      if (!it.id) return it;
+      if (column && it.price != null) {
+        delete nextLocal[it.id];
+        return it;
+      }
+      if (Object.prototype.hasOwnProperty.call(nextLocal, it.id)) {
+        it.price = nextLocal[it.id];
+        if (column) unsynced.push({ kind: 'item', op: 'upsert', row: itemSheetRow(it) });
+      }
+      return it;
+    });
+    return { items: items, localPrices: nextLocal, column: column, unsynced: unsynced };
+  }
+
   return {
     TYPES: TYPES, FIELDS: FIELDS, LOW_RATIO: LOW_RATIO,
     num: num, isoDate: isoDate, thaiDate: thaiDate, normalizeMove: normalizeMove,
     normalizeItem: normalizeItem, normalizeCat: normalizeCat, applyAll: applyAll, mergeMaster: mergeMaster,
-    applyOps: applyOps, allItems: allItems, balances: balances, summarize: summarize, status: status, newId: newId
+    applyOps: applyOps, allItems: allItems, balances: balances, summarize: summarize, status: status, newId: newId,
+    priceOf: priceOf, lineValue: lineValue, applyServerItems: applyServerItems
   };
 });
