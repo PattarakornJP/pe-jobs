@@ -242,8 +242,9 @@ tr.st-low{background:rgba(250,178,25,.07)}
 #stkNotes summary{cursor:pointer}
 #stkNotes ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);font-size:13px}
 #stkBanner button{margin-left:8px;padding:4px 10px;font-size:12.5px}
-.stk-modal-in,#stkMask input[type=date],#stkMask input[type=number]{background:var(--page);color:var(--ink);border:1px solid var(--border);border-radius:10px;
+.stk-modal-in,#stkMask input[type=date],#stkMask input[type=number],#stkEdMask input[type=date],#stkEdMask input[type=number]{background:var(--page);color:var(--ink);border:1px solid var(--border);border-radius:10px;
   padding:10px 12px;font:inherit;font-size:13.5px;width:100%}
+.stk-table td.price small{display:block;color:var(--muted);font-size:11px;font-weight:500;line-height:1.35}
 #keyMask{z-index:90}
 .stk-big{font-size:16px;padding:12px 22px;border-radius:12px}
 .stk-main{align-items:center}
@@ -315,6 +316,7 @@ img.loading{background:var(--chip)}
 .stk-nums{display:flex;gap:16px;flex-wrap:wrap}
 .stk-nums span{display:flex;flex-direction:column;font-size:12px;color:var(--ink2)}
 .stk-nums b{font-size:22px;color:var(--ink)}
+.stk-nums b.muted{color:var(--muted);font-weight:500}
 .stk-nums .rem.low b{color:#9a6b00}
 .stk-nums .rem.zero b,.stk-nums .rem.over b{color:var(--crit)}
 .stk-item h4{margin:6px 0 8px;font-size:14px}
