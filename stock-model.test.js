@@ -148,3 +148,66 @@ assert.ok(gs.indexOf('itemFields: NONSTOCK_ITEM_HEADERS') >= 0);
 assert.ok(gs.indexOf('writeNonstockRows_(rows)') >= 0);
 assert.ok(gs.indexOf("kind === 'item'") >= 0);
 console.log('stock-model price ok');
+
+// ---- ราคาจากรายงานต้นทุน: จับคู่รหัส/ชื่อ และไม่ทับราคาเดิม ----
+assert.strictEqual(M.normCode(' ab c '), 'ABC');
+assert.strictEqual(
+  M.normName('สามทาง PPR ขนาด D25x 1/2" x25 เกลียวใน'),
+  M.normName('สามทาง PPR ขนาด D25x1/2"x25 เกลียวใน')
+);
+assert.strictEqual(M.catalogPrice({ code: 'ABC', name: 'ชื่อ' }, { byCode: { ABC: 0 }, byName: { 'ชื่อ': 9 } }), null);
+assert.deepStrictEqual(M.pricesToFill([{ id: 'z', code: 'ABC', price: 0 }], { byCode: { ABC: 12 } }), []);
+const cat = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/nonstock_prices.json'), 'utf8'));
+assert.strictEqual(cat.asOf, '2026-11-30');
+assert.strictEqual(cat.asOfLabel, '30 พ.ย. 2569');
+assert.strictEqual(cat.counts.matchedByCode + cat.counts.matchedByName + cat.counts.unmatched, cat.counts.exportItems);
+assert.strictEqual(cat.counts.alreadyPriced + cat.counts.fillable + cat.counts.missingAfterFill, cat.counts.exportItems);
+assert.strictEqual(cat.counts.matchedByCode, 178);
+assert.strictEqual(cat.counts.matchedByName, 2);
+assert.strictEqual(cat.counts.unmatched, 211);
+assert.ok(Object.values(cat.byCode).every(p => M.priceOf(p) > 0));
+assert.ok(Object.values(cat.byName).every(p => M.priceOf(p) > 0));
+assert.ok(Object.keys(cat.byName).every(k => k === M.normName(k) && !/\s/.test(k)));
+cat.matches.forEach(m => {
+  if (m.by === 'code') assert.strictEqual(cat.byCode[M.normCode(m.code)], m.price, m.code);
+  if (m.by === 'name') assert.strictEqual(cat.byName[M.normName(m.name)], m.price, m.name);
+  if (m.by === 'code') assert.ok(m.code);
+  if (m.by === 'name') assert.strictEqual(m.code, '');
+});
+let summed = 0;
+let missingLines = 0;
+cat.lines.forEach(([remain, price]) => {
+  if (M.priceOf(price) == null) { missingLines++; return; }
+  const v = M.lineValue(price, remain);
+  if (v != null) summed = Math.round((summed + v + Number.EPSILON) * 100) / 100;
+});
+assert.strictEqual(missingLines, cat.counts.missingAfterFill);
+assert.strictEqual(summed, cat.counts.valueBaht);
+const coded = cat.matches.find(m => m.by === 'code' && m.existing == null);
+const kept = cat.matches.find(m => m.existing != null && m.by === 'code' && m.code !== coded.code);
+const named = cat.matches.find(m => m.by === 'name');
+const trial = [
+  { id: 'a', code: coded.code, name: 'คนละชื่อ', price: '' },
+  { id: 'b', code: kept.code, name: kept.name, price: kept.existing },
+  { id: 'c', code: 'NO-SUCH-CODE', name: named.name, price: '' },
+  { id: 'd', code: '', name: named.name, price: '' }
+];
+const filled = M.pricesToFill(trial, cat);
+assert.deepStrictEqual(filled.map(x => x.id).sort(), ['a', 'd']);
+assert.strictEqual(filled.find(x => x.id === 'a').price, coded.price);
+assert.strictEqual(filled.find(x => x.id === 'd').price, named.price);
+const applied = trial.map(it => {
+  const hit = filled.find(x => x.id === it.id);
+  return Object.assign({}, it, hit ? { price: hit.price } : {});
+});
+assert.strictEqual(M.pricesToFill(applied, cat).length, 0, 'pressing twice fills nothing');
+assert.deepStrictEqual(M.valueSummary([
+  { item: { price: 10 }, remain: 2 },
+  { item: { price: null }, remain: 5 },
+  { item: { price: 4 }, remain: -1 }
+]), { total: 20, missing: 1, priced: 1 });
+assert.strictEqual(M.valueSummary([{ item: { price: 10 }, remain: 1 }]).total, 10);
+const seedPriced = M.pricesToFill(data.items.map(it => Object.assign({ price: '' }, it)), cat);
+assert.ok(seedPriced.length > 0);
+assert.ok(seedPriced.every(p => M.priceOf(p.price) > 0));
+console.log('stock-model cost report ok', cat.counts.valueBaht);
