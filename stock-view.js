@@ -3,6 +3,7 @@
   'use strict';
   var M = root.PEStockModel;
   var DATA_URL = 'data/nonstock.json';
+  var PRICE_URL = 'data/nonstock_prices.json';
   var PENDING_KEY = 'pe-nonstock-pending-v1';
   var CACHE_KEY = 'pe-nonstock-cache-v1';
   var PRICE_KEY = 'pe-nonstock-price-v1';
@@ -18,6 +19,9 @@
   var pending = [];
   var localPrices = {};       // ราคาที่เครื่องนี้ใส่ไว้ ใช้เมื่อชีตยังไม่มีคอลัมน์ price
   var pricePushTried = {};
+  var priceCatalog = null;    // ราคาจากรายงานต้นทุน ใส่เฉพาะช่องที่ยังว่าง
+  var priceCatalogLoad = null;
+  var fillNote = '';
   var mode = 'loading';       // loading | live | local
   var lastSaved = '';
   var lastLoad = 0;
@@ -47,6 +51,11 @@
     var v = Math.round(Number(n) * 100) / 100;
     if (!isFinite(v)) return '';
     return v.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  }
+  function fmtMoney(n) {
+    var v = Math.round(Number(n) * 100) / 100;
+    if (!isFinite(v)) v = 0;
+    return v.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function priceCell(it, remain) {
     var p = M.priceOf(it && it.price);
@@ -189,12 +198,31 @@
   }
 
   // ---------- โหลด ----------
+  async   function loadPriceCatalog() {
+    if (priceCatalog) return Promise.resolve(priceCatalog);
+    if (priceCatalogLoad) return priceCatalogLoad;
+    priceCatalogLoad = fetch(PRICE_URL, { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('price');
+      return res.json();
+    }).then(function (data) {
+      if (!data || !data.byCode || typeof data.byCode !== 'object') throw new Error('price');
+      priceCatalog = data;
+      var btn = $('#stkFillPrice');
+      if (btn && data.asOfLabel) btn.textContent = 'ใส่ราคาจากรายงานต้นทุน (' + data.asOfLabel + ')';
+      return priceCatalog;
+    }).catch(function () {
+      priceCatalogLoad = null;
+      return null;
+    });
+    return priceCatalogLoad;
+  }
   async function boot() {
     if (booted) return;
     booted = true;
     renderShell();
     loadPending();
     loadLocalPrices();
+    loadPriceCatalog();
     try {
       var res = await fetch(DATA_URL, { cache: 'no-store' });
       master = await res.json();
@@ -342,11 +370,13 @@
       '<details class="stk-admin"><summary>แอดมิน ▾</summary><div class="stk-adminmenu">' +
       '<button id="stkNewItem" type="button">+ เพิ่มรายการวัสดุ</button>' +
       '<button id="stkCatsBtn" type="button">จัดการหมวด</button>' +
+      '<button id="stkFillPrice" type="button">ใส่ราคาจากรายงานต้นทุน (30 พ.ย. 2569)</button>' +
       '<button id="stkReload" type="button">โหลดใหม่</button>' +
       '<button id="stkXlsx" type="button">ส่งออก Excel</button></div></details></div></div>' +
+      '<div class="stk-value" id="stkValue"></div>' +
       '<div class="stk-cats" id="stkCats"></div>' +
       '<div class="kpis stk-kpis" id="stkKpis"></div>' +
-      '<section class="card"><h2 id="stkTitle">รายการวัสดุ</h2><p class="desc">เลือกหมวดด้านบน · กด <b>เบิก</b> ที่รายการเพื่อตั้งเบิก · กดชื่อเพื่อดูประวัติ · คงเหลือ = รับเข้า − เบิกใช้ + คืนคลัง · ราคาเป็นบาทต่อหน่วย</p>' +
+      '<section class="card"><h2 id="stkTitle">รายการวัสดุ</h2><p class="desc">เลือกหมวดด้านบน · กด <b>เบิก</b> ที่รายการเพื่อตั้งเบิก · กดชื่อเพื่อดูประวัติ · คงเหลือ = รับเข้า − เบิกใช้ + คืนคลัง · ราคาเป็นบาทต่อหน่วย · มูลค่ารวม = ราคา × คงเหลือ ของรายการที่ใส่ราคาแล้ว</p>' +
       '<div class="toolbar stk"><input type="search" id="stkQ" class="full" placeholder="ค้นหา ชื่อ รหัส เลข SO โครงการ ผู้เบิก">' +
       '<select id="stkCat"></select>' +
       '<select id="stkSt"><option value="">ทุกสถานะ</option><option value="used">เบิกแล้ว</option><option value="low">เหลือน้อย</option><option value="zero">หมด / เบิกเกิน</option><option value="unused">ยังไม่เคยเบิก</option></select>' +
@@ -436,6 +466,7 @@
     $('#stkAdd').addEventListener('click', function () { openForm(null, null, 'move'); $('#stkType').value = 'in'; });
     bindSlip();
     $('#stkNewItem').addEventListener('click', function () { openEditor(null); });
+    $('#stkFillPrice').addEventListener('click', function () { fillPricesFromReport(); });
     $('#stkCatsBtn').addEventListener('click', openCats);
     $('#stkEdCat').addEventListener('change', function () { show('#stkEdNewCatWrap', $('#stkEdCat').value === '__new'); if ($('#stkEdCat').value === '__new') $('#stkEdNewCat').focus(); });
     $('#stkEdFile').addEventListener('change', pickImage);
@@ -464,9 +495,9 @@
     });
     $('#stkReload').addEventListener('click', function () { reload(); });
     $('#stkXlsx').addEventListener('click', exportXlsx);
-    $('#stkQ').addEventListener('input', function (e) { f.q = e.target.value; histLimit = 40; renderTable(); renderHist(); });
+    $('#stkQ').addEventListener('input', function (e) { f.q = e.target.value; histLimit = 40; renderTable(); renderHist(); renderValue(); });
     $('#stkCat').addEventListener('change', function (e) { f.cat = e.target.value; histLimit = 40; renderAll(); });
-    $('#stkSt').addEventListener('change', function (e) { f.st = e.target.value; renderTable(); });
+    $('#stkSt').addEventListener('change', function (e) { f.st = e.target.value; renderTable(); renderValue(); });
     $('#stkSort').addEventListener('change', function (e) { f.sort = e.target.value; renderTable(); });
     $('#stkClear').addEventListener('click', function () { f = { cat: '', q: '', st: '', sort: 'file' }; $('#stkQ').value = ''; renderAll(); });
     $('#stkMore').addEventListener('click', function () { histLimit += 60; renderHist(); });
@@ -657,10 +688,46 @@
     toast('บันทึกใบเบิก ' + doc + ' แล้ว ' + n + ' รายการ ตัดสต๊อกเรียบร้อย');
   }
   var toastTimer = null;
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('#stkToast'); if (!t) return;
     t.textContent = msg; t.classList.add('on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, 3500);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, ms || 3500);
+  }
+  /** กดครั้งเดียว: ใส่ราคาเฉพาะช่องว่าง แล้วบันทึกขึ้นชีตทางเดิม กดซ้ำไม่ทับราคาที่มีอยู่ */
+  async function fillPricesFromReport() {
+    var btn = $('#stkFillPrice');
+    if (!master || !mm) return;
+    if (btn) btn.disabled = true;
+    try {
+      if (!priceCatalog) await loadPriceCatalog();
+      if (!priceCatalog) { toast('โหลดไฟล์ราคาไม่ได้ ลองรีเฟรชหน้าอีกครั้ง'); return; }
+      compute();
+      var picks = M.pricesToFill(mm.items, priceCatalog);
+      if (!picks.length) {
+        var idle = btn && btn.closest('details');
+        if (idle) idle.open = false;
+        toast('ไม่มีรายการที่ต้องใส่ราคา รายการที่มีราคาอยู่แล้วไม่ถูกเปลี่ยน');
+        return;
+      }
+      var ops = [];
+      picks.forEach(function (p) {
+        var it = curItem(p.id);
+        if (!it || M.priceOf(it.price) != null) return;
+        noteLocalPrice(it.id, p.price);
+        ops.push({ kind: 'item', op: 'upsert', row: itemRow(it, { price: p.price }) });
+      });
+      if (!ops.length) {
+        toast('ไม่มีรายการที่ต้องใส่ราคา รายการที่มีราคาอยู่แล้วไม่ถูกเปลี่ยน');
+        return;
+      }
+      var det = btn && btn.closest('details');
+      if (det) det.open = false;
+      fillNote = 'ใส่ราคาแล้ว ' + ops.length + ' รายการ จากรายงาน ' + (priceCatalog.asOfLabel || '30 พ.ย. 2569');
+      queueOps(ops);
+      toast(fillNote + ' ระบบบันทึกให้เอง', 6000);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
   function bindSlip() {
     $('#stkSlipBtn').addEventListener('click', function () { openSlip(null); });
@@ -691,6 +758,7 @@
     compute();
     renderBanner();
     renderKpis();
+    renderValue();
     renderCats();
     renderFilters();
     renderTable();
@@ -751,6 +819,31 @@
       k('ครั้งที่เบิก', outs.length, last ? 'ล่าสุด ' + M.thaiDate(last) : 'ยังไม่มีการเบิก', '');
   }
 
+  function valueNote(s) {
+    if (!s || (!s.priced && !s.missing)) return 'ไม่มีรายการ';
+    if (!s.missing) return 'ทุกรายการมีราคาแล้ว';
+    return 'ยังไม่มีราคา ' + s.missing + ' รายการ · ยอดนี้ยังไม่รวมรายการที่ไม่มีราคา';
+  }
+  function renderValue() {
+    var host = $('#stkValue');
+    if (!host || !M.valueSummary) return;
+    var all = M.valueSummary(rowsCache);
+    var shown = filtered(rowsCache);
+    var filtering = !!(f.cat || String(f.q || '').trim() || f.st);
+    var sub = M.valueSummary(shown);
+    var showFilt = filtering && shown.length !== rowsCache.length;
+    host.innerHTML =
+      '<div class="stk-vals">' +
+      '<div class="box"><div class="lab">มูลค่าวัสดุทั้งหมด</div><div class="val">' + esc(fmtMoney(all.total)) + ' <small>บาท</small></div><div class="note">' + valueNote(all) + '</div></div>' +
+      (showFilt ? '<div class="box part"><div class="lab">ตามที่กรองอยู่</div><div class="val">' + esc(fmtMoney(sub.total)) + ' <small>บาท</small></div><div class="note">' + valueNote(sub) + '</div></div>' : '') +
+      '</div>' +
+      (fillNote ? '<p class="stk-fillmsg">' + esc(fillNote) + '</p>' : '');
+    var lead = $('#subLead');
+    if (lead && document.body && document.body.getAttribute('data-view') === 'stock') {
+      lead.textContent = 'มูลค่ารวม ' + fmtMoney(all.total) + ' บาท · ยังไม่มีราคา ' + all.missing + ' รายการ';
+    }
+  }
+
   function renderCats() {
     var sums = M.summarize(rowsCache, mm.categories);
     var all = { items: rowsCache.length, touched: 0, low: 0, zero: 0, moves: 0 };
@@ -799,7 +892,13 @@
       if (s === 'name') return a.item.name.localeCompare(b.item.name, 'th');
       return (order[a.item.cat] - order[b.item.cat]) || ((a.item.row || 1e9) - (b.item.row || 1e9));
     });
-    $('#stkCount').innerHTML = 'แสดง <b>' + rows.length + '</b> จาก ' + rowsCache.length + ' รายการ';
+    var countTxt = 'แสดง <b>' + rows.length + '</b> จาก ' + rowsCache.length + ' รายการ';
+    if (rows.length !== rowsCache.length && M.valueSummary) {
+      var sv = M.valueSummary(rows);
+      countTxt += ' · มูลค่าตามที่กรอง <b>' + esc(fmtMoney(sv.total)) + ' บาท</b>';
+      if (sv.missing) countTxt += ' · ยังไม่มีราคา ' + sv.missing + ' รายการ';
+    }
+    $('#stkCount').innerHTML = countTxt;
     if (!rows.length) { $('#stkBody').innerHTML = '<tr><td colspan="10" class="empty">ไม่พบรายการตามตัวกรอง</td></tr>'; return; }
     var lastCat = null;
     $('#stkBody').innerHTML = rows.map(function (r, i) {

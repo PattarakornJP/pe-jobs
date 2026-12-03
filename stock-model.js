@@ -245,6 +245,63 @@
     return (prefix || 'w') + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   }
 
+  /** รหัสวัสดุ: ตัดช่องว่าง แล้วตัวพิมพ์ใหญ่ เพื่อจับคู่ Part No. กับรหัสปัจจุบันหรือรหัสเก่า */
+  function normCode(v) {
+    return str(v).replace(/\s+/g, '').toUpperCase();
+  }
+  /** ชื่อ: NFKC, พิมพ์เล็ก, เครื่องหมายคำพูด/ขีดให้ตรงกัน, ตัดช่องว่างทั้งหมด — ไม่เดาชื่อที่ต่างกัน */
+  function normName(v) {
+    var s = v == null ? '' : String(v);
+    if (s.normalize) s = s.normalize('NFKC');
+    s = s.trim().toLowerCase();
+    s = s.replace(/[“”″]/g, '"').replace(/[‘’′]/g, "'");
+    s = s.replace(/×/g, 'x').replace(/[–—‐]/g, '-');
+    s = s.replace(/\s+/g, '');
+    return s;
+  }
+  function catalogPrice(it, catalog) {
+    if (!it || !catalog) return null;
+    var code = normCode(it.code);
+    if (code) {
+      if (!catalog.byCode) return null;
+      var hit = priceOf(catalog.byCode[code]);
+      return hit != null && hit > 0 ? hit : null;
+    }
+    var name = normName(it.name);
+    if (!name || !catalog.byName) return null;
+    var named = priceOf(catalog.byName[name]);
+    return named != null && named > 0 ? named : null;
+  }
+  /** รายการที่ยังไม่มีราคา และรายงานมีราคาที่จับคู่ได้ ราคา 0 ไม่ใช้ และไม่ทับราคาที่มีอยู่ (รวม 0 ที่กรอกไว้) */
+  function pricesToFill(items, catalog) {
+    var out = [];
+    (items || []).forEach(function (it) {
+      if (!it || !it.id || it.deleted === 1 || it.deleted === true) return;
+      if (priceOf(it.price) != null) return;
+      var p = catalogPrice(it, catalog);
+      if (p == null) return;
+      out.push({ id: it.id, price: p });
+    });
+    return out;
+  }
+  /** มูลค่ารวม = ผลรวมของราคา × คงเหลือ รายการที่ไม่มีราคาไม่ถูกนับในยอด และจำนวนติดลบไม่ถูกนับ */
+  function valueSummary(rows) {
+    var total = 0;
+    var missing = 0;
+    var priced = 0;
+    (rows || []).forEach(function (r) {
+      var it = r && r.item ? r.item : r;
+      if (!it) return;
+      var p = priceOf(it.price);
+      if (p == null) { missing++; return; }
+      var v = lineValue(p, r && r.remain != null ? r.remain : 0);
+      if (v == null) return;
+      total = Math.round((total + v + Number.EPSILON) * 100) / 100;
+      priced++;
+    });
+    return { total: total, missing: missing, priced: priced };
+  }
+
   /**
    * รับรายการจากชีต
    * สคริปต์เก่ายังไม่ส่งคีย์ price: ใช้ราคาที่จำไว้บนเครื่องเพื่อแสดงผล และไม่สร้างคำสั่งส่งซ้ำ
@@ -284,6 +341,8 @@
     num: num, isoDate: isoDate, thaiDate: thaiDate, normalizeMove: normalizeMove,
     normalizeItem: normalizeItem, normalizeCat: normalizeCat, applyAll: applyAll, mergeMaster: mergeMaster,
     applyOps: applyOps, allItems: allItems, balances: balances, summarize: summarize, status: status, newId: newId,
-    priceOf: priceOf, lineValue: lineValue, applyServerItems: applyServerItems
+    priceOf: priceOf, lineValue: lineValue, applyServerItems: applyServerItems,
+    normCode: normCode, normName: normName, catalogPrice: catalogPrice,
+    pricesToFill: pricesToFill, valueSummary: valueSummary
   };
 });
