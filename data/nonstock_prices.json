@@ -4,17 +4,18 @@
  "project": "สโตร์กลางภูเก็ต (SN-STORE-002)",
  "asOf": "2026-11-30",
  "asOfLabel": "30 พ.ย. 2569",
- "note": "จับคู่ Part No. กับรหัสวัสดุหรือรหัสเก่า รายการที่ไม่มีรหัสจับคู่ชื่อที่ตรงกันหลังตัดช่องว่างเท่านั้น ราคา 0 หรือว่างในรายงานไม่ใช้ และไม่ทับราคาที่กรอกไว้แล้ว",
+ "note": "จับคู่ Part No. กับรหัสวัสดุหรือรหัสเก่า รายการที่ไม่มีรหัสจับคู่ชื่อที่ตรงกันหลังตัดช่องว่างเท่านั้น ราคา 0 หรือว่างในรายงานไม่ใช้ และไม่ทับราคาที่กรอกไว้แล้ว เพิ่ม 29 รายการที่จับคู่ด้วยชื่อเอง (ชื่อในรายการไม่ตรงกับชื่อในรายงานต้นทุน แต่เป็นวัสดุเดียวกัน) และเจ้าของอนุมัติให้ใส่ราคาทั้ง 29 รายการ รายการที่มีรหัสเก็บไว้ที่รหัสนั้น เพื่อให้ปุ่มใส่ราคาหาเจอ รายการที่ไม่มีรหัสเก็บที่ชื่อหลังตัดช่องว่าง ท่อที่ชื่อระบุ (ไม่เต็มเส้น X เมตร) และหน่วยเป็นเส้น ไม่ใช้ราคาเส้นเต็ม 4 เมตร เป็นราคาต่อชิ้น: per metre = full length / 4, x piece length แล้วปัดเป็น 2 ตำแหน่งแบบ half up ท่อที่ชื่อระบุเต็มเส้น 4 เมตร ใช้ราคาเส้นเต็มตามรายงาน",
  "counts": {
   "exportItems": 391,
   "withCode": 232,
-  "matchedByCode": 178,
-  "matchedByName": 2,
-  "unmatched": 211,
+  "matchedByCode": 179,
+  "matchedByName": 30,
+  "unmatched": 182,
   "alreadyPriced": 92,
-  "fillable": 114,
-  "missingAfterFill": 185,
-  "valueBaht": 102310.14
+  "fillable": 143,
+  "missingAfterFill": 156,
+  "valueBaht": 138821.8,
+  "manualApproved": 29
  },
  "byCode": {
   "08PBTZ-PB38DP": 872.77,
@@ -149,6 +150,7 @@
   "Q561UNN20401MA": 275.33,
   "Q561UNN20501FE": 486.2,
   "Q562GAV7H114FF": 510,
+  "Q563JTB0000101": 16.15,
   "Q563JTB0000201": 21.7,
   "Q563JTB0000301": 55.76,
   "Q564RBI120044E": 60.02,
@@ -156,7 +158,35 @@
  },
  "byName": {
   "สามทางpprขนาดd25x1/2\"x25เกลียวใน": 42.3,
-  "สามทางpprขนาดd32x1\"x32เกลียวนอก": 118.17
+  "สามทางpprขนาดd32x1\"x32เกลียวนอก": 118.17,
+  "ข้องอ45pvc13.5ฟ้าขนาด1-1/2\"": 26.8,
+  "ข้องอ45pvcฟ้า13.5ขนาด3/4\"": 15,
+  "ข้อต่อตรง13.5pvcสีฟ้าขนาด1\"": 6.15,
+  "ข้อต่อตรงpvcสีฟ้า13.5(บาง)ขนาด1-1/2\"": 11.76,
+  "ข้อต่อตรงเกลียวนอกpvc13.51-1/4\"": 13.8,
+  "ข้อลดpvcฟ้า13.5ขนาด1-1/4\"x1\"": 11.5,
+  "ข้อลดpvcฟ้า13.5ขนาด1\"x3/4\"": 6.13,
+  "ข้อลดpvcฟ้า13.5ขนาด2\"x1-1/2\"": 9.71,
+  "ข้อลดpvcสีฟ้าclass13.5ขนาด2\"x1\"(55x25mm.)": 24.44,
+  "ข้อลดpvcสีฟ้าclass13.5ขนาด2\"x1-1/2\"(55x40mm.)": 18.65,
+  "ต่อตรงpprdn32x1นิ้ว(เกลียวใน)": 99.9,
+  "ต่อตรงpprdn32x1/2นิ้ว(เกลียวใน)": 51.3,
+  "ต่อตรงpprdn40x1-1/4นิ้ว(เกลียวใน)": 172.83,
+  "ต่อตรงpprdn50x1-1/2นิ้ว(เกลียวใน)": 215,
+  "ยูเนี่ยนแบบสวมitcpvcpn18ขนาด1-1/2\"สีฟ้า": 105,
+  "สามทางpvcฟ้า13.5ขนาด1\"": 12.75,
+  "สามทางลดpvcฟ้า13.5ขนาด1\"x1/2\"": 27,
+  "ท่อpprเขียว/ขาวsdr6dn20ขนาด1/2\"(เต็มเส้น4เมตร)": 89.72,
+  "ท่อpprเขียว/ขาวsdr6dn20ขนาด1/2\"(ไม่เต็มเส้น1.5เมตร)": 33.65,
+  "ท่อpprเขียว/ขาวsdr6dn25ขนาด3/4\"(ไม่เต็มเส้น1.5เมตร)": 57.27,
+  "ท่อpprเขียว/ขาวsdr6dn32ขนาด1\"(เต็มเส้น4เมตร)": 248.77,
+  "ท่อpprเขียว/ขาวsdr6dn32ขนาด1\"(ไม่เต็มเส้น2เมตร)": 124.39,
+  "ท่อpprเขียว/ขาวsdr6dn40ขนาด1-1/4\"(ไม่เต็มเส้น2เมตร)": 141.22,
+  "ท่อpprเขียว/ขาวsdr6dn50ขนาด1-1/2\"(ไม่เต็มเส้น2เมตร)": 248.89,
+  "ท่อpprเขียว/ขาวsdr6dn63ขนาด2\"(ไม่เต็มเส้น2เมตร)": 343.39,
+  "ท่อpvcสีฟ้าขนาด3\"(เต็มเส้น4เมตร)": 278.57,
+  "rubberinsulationthicknessno.3434": 75,
+  "งอ90pvcขาวclass13.5ขนาด20mm.(3/4นิ้ว)": 4.27
  },
  "matches": [
   {
@@ -1418,6 +1448,346 @@
    "name": "ท่ออ่อนกันน้ำ สีเทา ขนาด 3/4\"",
    "price": 60,
    "existing": null
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้องอ 45 PVC 13.5 ฟ้า ขนาด 1-1/2\"",
+   "price": 26.8,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561E451211200",
+   "reportName": "ข้องอ 45 PVC สีฟ้า Class 13.5 (หนา) ขนาด 1-1/2\""
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้องอ 45 PVC ฟ้า 13.5 ขนาด 3/4\"",
+   "price": 15,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561E451203400",
+   "reportName": "ข้องอ 45 PVC สีฟ้า Class 13.5 (หนา) ขนาด 3/4\""
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้อต่อตรง 13.5 PVC สีฟ้า ขนาด 1\"",
+   "price": 6.15,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SOK1110025",
+   "reportName": "ข้อต่อตรง PVC สีฟ้า Class 13.5 (หนา) ขนาด 1\"  (25มม.)"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้อต่อตรง PVC สีฟ้า 13.5 (บาง) ขนาด 1-1/2\"",
+   "price": 11.76,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SOK1111200",
+   "reportName": "ข้อต่อตรง PVC สีฟ้า Class 13.5 (หนา) ขนาด 1-1/2\""
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้อต่อตรงเกลียวนอก PVC 13.5 1-1/4\"",
+   "price": 13.8,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SOK21004MA",
+   "reportName": "ข้อต่อตรง PVC สีฟ้า Class 13.5 ขนาด 1-1/4\" เกลียวนอก"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้อลด PVC ฟ้า 13.5 ขนาด 1-1/4\" x 1\"",
+   "price": 11.5,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561RED1300500",
+   "reportName": "ข้อลด PVC สีฟ้า Class 13.5  ขนาด 1-1/4\"x1\""
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้อลด PVC ฟ้า 13.5 ขนาด 1\" x 3/4\"",
+   "price": 6.13,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SRD1200300",
+   "reportName": "ต่อตรงลด PVC สีฟ้า Class 13.5(หนา)  ขนาด 1\"x3/4\" (25x20mm.)"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้อลด PVC ฟ้า 13.5 ขนาด 2\" x 1-1/2\"",
+   "price": 9.71,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561RED1300900",
+   "reportName": "ข้อลด PVC สีฟ้า Class 13.5  ขนาด 2\"x1-1/2\""
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้อลด PVC สีฟ้า Class 13.5 ขนาด 2\" X 1\" (55x25mm.)",
+   "price": 24.44,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SRD1201100",
+   "reportName": "ต่อตรงลด PVC สีฟ้า Class 13.5(หนา)  ขนาด 2\"x1\" (55x25mm.)"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ข้อลด PVC สีฟ้า Class 13.5 ขนาด 2\" x 1-1/2\" (55x40mm.)",
+   "price": 18.65,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SRD1201400",
+   "reportName": "ต่อตรงลด PVC สีฟ้า Class 13.5(หนา)  ขนาด 2\"x1-1/2\" (55x40mm.)"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ต่อตรง PPR DN 32 x 1 นิ้ว (เกลียวใน)",
+   "price": 99.9,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SOV20007FE",
+   "reportName": "ข้อต่อตรงเกลียว PPR ขนาด 32x1\" เกลียวใน"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ต่อตรง PPR DN 32 x 1/2 นิ้ว (เกลียวใน)",
+   "price": 51.3,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SOV20005FE",
+   "reportName": "ข้อต่อตรงเกลียว PPR ขนาด 32x1/2\" เกลียวใน"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ต่อตรง PPR DN 40 x 1-1/4 นิ้ว (เกลียวใน)",
+   "price": 172.83,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SOV20008FE",
+   "reportName": "ข้อต่อตรงเกลียว PPR ขนาด 40x1-1/4\" เกลียวใน"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ต่อตรง PPR DN 50 x 1-1/2 นิ้ว (เกลียวใน)",
+   "price": 215,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561SOV20009FE",
+   "reportName": "ข้อต่อตรงเกลียว PPR ขนาด 50x1-1/2\" เกลียวใน"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ยูเนี่ยน แบบสวม ITC PVC PN18 ขนาด 1-1/2\" สีฟ้า",
+   "price": 105,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561UNN1211200",
+   "reportName": "ยูเนี่ยน PVC ฟ้า Class 13.5  ขนาด 1-1/2\""
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "สามทาง PVC ฟ้า 13.5 ขนาด 1\"",
+   "price": 12.75,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561TEE1210000",
+   "reportName": "สามทาง 90 PVC สีฟ้า Class 13.5 ขนาด1\""
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "สามทางลด PVC ฟ้า 13.5 ขนาด 1\" x 1/2\"",
+   "price": 27,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q561TRD1200200",
+   "reportName": "สามทางลด PVC สีฟ้า Class 13.5(หนา) ขนาด 1\"x1/2\"(25x18mm)"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PPR เขียว/ขาว SDR6 DN20 ขนาด 1/2\" (เต็มเส้น 4 เมตร)",
+   "price": 89.72,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP22D20P2",
+   "reportName": "ท่อ PPR เขียว/ขาว SDR6 DN20 ขนาด 1/2\" PN20",
+   "fullLengthPrice": 89.72
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PPR เขียว/ขาว SDR6 DN20 ขนาด 1/2\" (ไม่เต็มเส้น 1.5 เมตร)",
+   "price": 33.65,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP22D20P2",
+   "reportName": "ท่อ PPR เขียว/ขาว SDR6 DN20 ขนาด 1/2\" PN20",
+   "fullLengthPrice": 89.72,
+   "pieceLengthM": 1.5,
+   "priceNote": "per metre = full length / 4, x piece length"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PPR เขียว/ขาว SDR6 DN25 ขนาด 3/4\" (ไม่เต็มเส้น 1.5 เมตร)",
+   "price": 57.27,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP22D25P2",
+   "reportName": "ท่อ PPR เขียว/ขาว SDR6 DN25 ขนาด 3/4\" PN20",
+   "fullLengthPrice": 152.72,
+   "pieceLengthM": 1.5,
+   "priceNote": "per metre = full length / 4, x piece length"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PPR เขียว/ขาว SDR6 DN32 ขนาด 1\" (เต็มเส้น 4 เมตร)",
+   "price": 248.77,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP22D32P2",
+   "reportName": "ท่อ PPR เขียว/ขาว SDR6 DN32 ขนาด 1\" PN20",
+   "fullLengthPrice": 248.77
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PPR เขียว/ขาว SDR6 DN32 ขนาด 1\" (ไม่เต็มเส้น 2 เมตร)",
+   "price": 124.39,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP22D32P2",
+   "reportName": "ท่อ PPR เขียว/ขาว SDR6 DN32 ขนาด 1\" PN20",
+   "fullLengthPrice": 248.77,
+   "pieceLengthM": 2,
+   "priceNote": "per metre = full length / 4, x piece length"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PPR เขียว/ขาว SDR6 DN40 ขนาด 1-1/4\" (ไม่เต็มเส้น 2 เมตร)",
+   "price": 141.22,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP22D40P2",
+   "reportName": "ท่อ PPR เขียว/ขาว SDR6 DN40 ขนาด 1-1/4\" PN20",
+   "fullLengthPrice": 282.43,
+   "pieceLengthM": 2,
+   "priceNote": "per metre = full length / 4, x piece length"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PPR เขียว/ขาว SDR6 DN50 ขนาด 1-1/2\" (ไม่เต็มเส้น 2 เมตร)",
+   "price": 248.89,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP22D50P2",
+   "reportName": "ท่อ PPR เขียว/ขาว SDR6 DN50 ขนาด 1-1/2\" PN20",
+   "fullLengthPrice": 497.77,
+   "pieceLengthM": 2,
+   "priceNote": "per metre = full length / 4, x piece length"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PPR เขียว/ขาว SDR6 DN63 ขนาด 2\" (ไม่เต็มเส้น 2 เมตร)",
+   "price": 343.39,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP22D63P2",
+   "reportName": "ท่อ PPR เขียว/ขาว SDR6 DN63 ขนาด 2\" PN20",
+   "fullLengthPrice": 686.78,
+   "pieceLengthM": 2,
+   "priceNote": "per metre = full length / 4, x piece length"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "ท่อ PVC สีฟ้า ขนาด 3\" (เต็มเส้น 4 เมตร)",
+   "price": 278.57,
+   "existing": null,
+   "manual": true,
+   "cat": "งานติดตั้งระบบน้ำร้อน-น้ำเย็น",
+   "reportCode": "Q560PIP1030000",
+   "reportName": "ท่อ PVC สีฟ้า Class 5 ขนาด 3\"",
+   "fullLengthPrice": 278.57
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "Rubber Insulation Thickness No. 3434",
+   "price": 75,
+   "existing": null,
+   "manual": true,
+   "cat": "ฉนวน",
+   "reportCode": "Q564RBI340024E",
+   "reportName": "Rubber Insulation Thickness 3/4\" Dia.3/4\"x 1.83m Aeroflex"
+  },
+  {
+   "by": "code",
+   "code": "Q563JTB0000101",
+   "name": "กล่องพลาสติกกันน้ำ Junction Box ขนาด 2\"x4\" WB305 \"Leetech\" สีขาว",
+   "price": 16.15,
+   "existing": null,
+   "manual": true,
+   "cat": "งานไฟฟ้า",
+   "reportCode": "Q563CBN803054C",
+   "reportName": "ตู้พลาสติกกันน้ำ สีขาว (ฝาทึบ) WB305 ขนาด 2\"x4\" Leetech"
+  },
+  {
+   "by": "name",
+   "code": "",
+   "name": "งอ 90 PVC ขาว Class 13.5 ขนาด 20 mm. (3/4 นิ้ว)",
+   "price": 4.27,
+   "existing": null,
+   "manual": true,
+   "cat": "งานไฟฟ้า",
+   "reportCode": "Q561E901303420",
+   "reportName": "ข้องอ 90 UPVC  ขนาด 3/4\" (20มม.) SCG"
   }
  ],
  "lines": [
@@ -1507,11 +1877,11 @@
   ],
   [
    2,
-   null
+   26.8
   ],
   [
    2,
-   null
+   15
   ],
   [
    5,
@@ -1563,7 +1933,7 @@
   ],
   [
    7,
-   null
+   6.15
   ],
   [
    0,
@@ -1595,7 +1965,7 @@
   ],
   [
    4,
-   null
+   11.76
   ],
   [
    1,
@@ -1651,7 +2021,7 @@
   ],
   [
    2,
-   null
+   13.8
   ],
   [
    11,
@@ -1715,15 +2085,15 @@
   ],
   [
    2,
-   null
+   11.5
   ],
   [
    1,
-   null
+   6.13
   ],
   [
    1,
-   null
+   9.71
   ],
   [
    1,
@@ -1731,11 +2101,11 @@
   ],
   [
    2,
-   null
+   24.44
   ],
   [
    1,
-   null
+   18.65
   ],
   [
    2,
@@ -1883,11 +2253,11 @@
   ],
   [
    14,
-   null
+   99.9
   ],
   [
    1,
-   null
+   51.3
   ],
   [
    0,
@@ -1899,7 +2269,7 @@
   ],
   [
    7,
-   null
+   172.83
   ],
   [
    4,
@@ -1907,7 +2277,7 @@
   ],
   [
    2,
-   null
+   215
   ],
   [
    1,
@@ -2019,7 +2389,7 @@
   ],
   [
    1,
-   null
+   105
   ],
   [
    2,
@@ -2123,7 +2493,7 @@
   ],
   [
    3,
-   null
+   12.75
   ],
   [
    2,
@@ -2183,7 +2553,7 @@
   ],
   [
    1,
-   null
+   27
   ],
   [
    1,
@@ -2275,35 +2645,35 @@
   ],
   [
    20,
-   null
+   89.72
   ],
   [
    6,
-   null
+   33.65
   ],
   [
    34,
-   null
+   57.27
   ],
   [
    7,
-   null
+   248.77
   ],
   [
    72,
-   null
+   124.39
   ],
   [
    13,
-   null
+   141.22
   ],
   [
    30,
-   null
+   248.89
   ],
   [
    23,
-   null
+   343.39
   ],
   [
    13,
@@ -2339,7 +2709,7 @@
   ],
   [
    2,
-   null
+   278.57
   ],
   [
    30,
@@ -2347,7 +2717,7 @@
   ],
   [
    7,
-   null
+   75
   ],
   [
    21,
@@ -2359,7 +2729,7 @@
   ],
   [
    1,
-   null
+   16.15
   ],
   [
    5,
@@ -2483,7 +2853,7 @@
   ],
   [
    1,
-   null
+   4.27
   ],
   [
    7,

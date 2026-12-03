@@ -162,9 +162,15 @@ assert.strictEqual(cat.asOf, '2026-11-30');
 assert.strictEqual(cat.asOfLabel, '30 พ.ย. 2569');
 assert.strictEqual(cat.counts.matchedByCode + cat.counts.matchedByName + cat.counts.unmatched, cat.counts.exportItems);
 assert.strictEqual(cat.counts.alreadyPriced + cat.counts.fillable + cat.counts.missingAfterFill, cat.counts.exportItems);
-assert.strictEqual(cat.counts.matchedByCode, 178);
-assert.strictEqual(cat.counts.matchedByName, 2);
-assert.strictEqual(cat.counts.unmatched, 211);
+assert.strictEqual(cat.counts.matchedByCode, 179);
+assert.strictEqual(cat.counts.matchedByName, 30);
+assert.strictEqual(cat.counts.unmatched, 182);
+assert.strictEqual(cat.counts.manualApproved, 29);
+assert.strictEqual(cat.counts.fillable, 143);
+assert.strictEqual(cat.counts.missingAfterFill, 156);
+assert.ok(cat.note.includes('29'));
+assert.ok(cat.note.includes('เจ้าของอนุมัติ'));
+assert.ok(cat.note.includes('per metre = full length / 4, x piece length'));
 assert.ok(Object.values(cat.byCode).every(p => M.priceOf(p) > 0));
 assert.ok(Object.values(cat.byName).every(p => M.priceOf(p) > 0));
 assert.ok(Object.keys(cat.byName).every(k => k === M.normName(k) && !/\s/.test(k)));
@@ -183,6 +189,36 @@ cat.lines.forEach(([remain, price]) => {
 });
 assert.strictEqual(missingLines, cat.counts.missingAfterFill);
 assert.strictEqual(summed, cat.counts.valueBaht);
+assert.strictEqual(cat.counts.valueBaht, 138821.8);
+/** ราคาต่อชิ้นของท่อไม่เต็มเส้น = (ราคาเส้นเต็ม 4 ม. / 4) × ความยาวชิ้น ปัด half up 2 ตำแหน่ง */
+function piecePrice(full, metres) {
+  const cents = Math.round(full * 100);
+  const tenths = Math.round(metres * 10);
+  const num = cents * tenths;
+  const q = Math.floor(num / 40);
+  const rem = num % 40;
+  return JSON.parse(((rem >= 20 ? q + 1 : q) / 100).toFixed(2));
+}
+assert.strictEqual(piecePrice(89.72, 1.5), 33.65);
+assert.strictEqual(piecePrice(248.77, 2), 124.39);
+const manual = cat.matches.filter(m => m.manual);
+assert.strictEqual(manual.length, 29);
+const scrap = manual.filter(m => m.pieceLengthM != null);
+assert.strictEqual(scrap.length, 6);
+scrap.forEach(m => {
+  assert.ok(m.name.includes('ไม่เต็มเส้น'), m.name);
+  assert.strictEqual(m.priceNote, 'per metre = full length / 4, x piece length');
+  assert.strictEqual(m.price, piecePrice(m.fullLengthPrice, m.pieceLengthM), m.name);
+  assert.ok(m.price < m.fullLengthPrice, m.name);
+});
+manual.forEach(m => {
+  if (m.name.includes('เต็มเส้น') && !m.name.includes('ไม่เต็มเส้น')) {
+    assert.strictEqual(m.price, m.fullLengthPrice, m.name);
+  }
+  assert.strictEqual(M.catalogPrice({ code: m.code, name: m.name }, cat), m.price, m.name);
+  assert.strictEqual(m.existing, null, m.name);
+});
+assert.strictEqual(new Set(manual.map(m => m.name)).size, 29);
 const coded = cat.matches.find(m => m.by === 'code' && m.existing == null);
 const kept = cat.matches.find(m => m.existing != null && m.by === 'code' && m.code !== coded.code);
 const named = cat.matches.find(m => m.by === 'name');
