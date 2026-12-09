@@ -1154,6 +1154,24 @@
       "src": "Google Maps / place listing: Ao Nang Colors Hotel, Krabi"
     },
     {
+      "id": 221,
+      "so": "SO2612-013",
+      "loc": "บ้านส่วนตัวคุณไพบูลย์ เอี่ยวผดุง",
+      "lat": 7.8848069,
+      "lng": 98.3833691,
+      "how": "exact",
+      "src": "Google Maps link ที่เจ้าของยืนยัน https://maps.app.goo.gl/qpkFXDh5AkWGHVLU7 (135 ถ.กระบี่ ต.ตลาดเหนือ อ.เมืองภูเก็ต ภูเก็ต 83000)"
+    },
+    {
+      "id": 222,
+      "so": "SO2612-017",
+      "loc": "โครงการดินสอรีสอร์ท (Dinso Resort & Villas Phuket, Patong)",
+      "lat": 7.8878174,
+      "lng": 98.303881,
+      "how": "exact",
+      "src": "Google Maps link ที่เจ้าของยืนยัน https://maps.app.goo.gl/Y9RZC9gMtZ5sRbbQ7"
+    },
+    {
       "id": 0,
       "so": "SO2604-065",
       "loc": "บ้านคุณโจ้ (เฉพาะสินค้า)",
